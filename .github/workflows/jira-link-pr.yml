@@ -115,9 +115,9 @@ jobs:
               before, rest = body.split(start, 1)
               after = rest.split(end, 1)[1].lstrip("\n")
               before = before.replace(warning, "").rstrip("\n")
-              print((before + "\n" if before else "") + block + "\n" + after, end="")
+              print((before + "\n" if before else "") + block + "\n\n" + after, end="")
           else:
-              print(block + "\n" + body, end="")
+              print(block + "\n\n" + body, end="")
           ')
 
           jq -n --arg body "$new_body" '{body: $body}' \
