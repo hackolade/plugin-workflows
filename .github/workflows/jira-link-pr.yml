@@ -4,7 +4,9 @@
 name: Link the Jira issue
 
 # Reusable workflow: finds the Jira issue key (e.g. HCK-1234) in the pull request's title and/or branch name,
-# then adds a link to the issue with its summary at the top of the pull request description.
+# then adds a link to the issue at the top of the pull request description.
+# Private repositories also get the issue's type and summary. Public ones get the link only,
+# so internal Jira details stay private.
 # The caller job must grant `pull-requests: write` and `contents: read`.
 
 on:
@@ -58,6 +60,7 @@ jobs:
           SKIP_BRANCHES: ${{ inputs.skip-branches }}
           FAIL_WHEN_NOT_FOUND: ${{ inputs.fail-when-issue-not-found }}
           REPOSITORY: ${{ github.repository }}
+          PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_TITLE: ${{ github.event.pull_request.title }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
@@ -93,13 +96,17 @@ jobs:
           [ -n "$key" ] || give_up "No ${PROJECT_KEY} issue key found in the pull request ($USE)"
           echo "Jira issue: $key"
 
-          issue=$(curl --fail-with-body --silent --show-error --proto '=https' --tlsv1.2 --max-time 20 \
-            --user "$JIRA_TOKEN" -H 'Accept: application/json' \
-            "$JIRA_BASE_URL/rest/api/3/issue/$key?fields=summary,issuetype") \
-            || give_up "Could not read $key from Jira"
+          if [ "$PRIVATE_REPOSITORY" = "true" ]; then
+            issue=$(curl --fail-with-body --silent --show-error --proto '=https' --tlsv1.2 --max-time 20 \
+              --user "$JIRA_TOKEN" -H 'Accept: application/json' \
+              "$JIRA_BASE_URL/rest/api/3/issue/$key?fields=summary,issuetype") \
+              || give_up "Could not read $key from Jira"
 
-          details=$(jq -r --arg url "$JIRA_BASE_URL/browse/$key" --arg key "$key" '
-            "<table>\n<td>\n  <a href=\"\($url | @html)\" title=\"\($key)\" target=\"_blank\"><img alt=\"\(.fields.issuetype.name | @html)\" src=\"\(.fields.issuetype.iconUrl | @html)\" />\($key)</a>  \(.fields.summary | @html)\n  </td></table>\n  <br />"' <<< "$issue")
+            details=$(jq -r --arg url "$JIRA_BASE_URL/browse/$key" --arg key "$key" '
+              "<table>\n<td>\n  <a href=\"\($url | @html)\" title=\"\($key)\" target=\"_blank\"><img alt=\"\(.fields.issuetype.name | @html)\" src=\"\(.fields.issuetype.iconUrl | @html)\" />\($key)</a>  \(.fields.summary | @html)\n  </td></table>\n  <br />"' <<< "$issue")
+          else
+            details="Jira: [$key]($JIRA_BASE_URL/browse/$key)"
+          fi
 
           export BODY START END WARNING BLOCK
           BODY=$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER" --jq '.body // ""')

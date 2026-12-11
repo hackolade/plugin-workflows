@@ -9,7 +9,7 @@ Reusable GitHub workflows and actions shared by the public repositories of [Hack
 
 | Workflow | Purpose |
 |---|---|
-| [`jira-link-pr.yml`](./.github/workflows/jira-link-pr.yml) | Adds a link to the Jira issue found in a pull request's title or branch, with its summary, at the top of its description |
+| [`jira-link-pr.yml`](./.github/workflows/jira-link-pr.yml) | Adds a link to the Jira issue found in a pull request's title or branch at the top of its description |
 | [`trigger-teamcity-build.yml`](./.github/workflows/trigger-teamcity-build.yml) | Queues a TeamCity build for the calling pull request (`pull/<number>`) or another branch, and can wait for its result |
 | [`notify-direct-push.yml`](./.github/workflows/notify-direct-push.yml) | Posts a direct push to Slack |
 | [`setup-node`](./setup-node/action.yml) (action) | Installs the pinned Node.js (**24.22.1**) and npm (**11.7.0**) |
